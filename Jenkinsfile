@@ -4,12 +4,6 @@ pipeline {
     tools {
         jdk 'jdk-21'
         maven 'maven-3'
-        nodejs 'node-20'
-    }
-
-    environment {
-        SPRING_PROFILES_ACTIVE = 'test'
-        DOCKER_IMAGE = 'guidegym-backend'
     }
 
     stages {
@@ -33,21 +27,6 @@ pipeline {
                 always {
                     junit allowEmptyResults: true, testResults: 'target/surefire-reports/*.xml'
                 }
-            }
-        }
-
-        stage('Frontend Build') {
-            steps {
-                dir('frontend') {
-                    sh 'npm install'
-                    sh 'npm run build'
-                }
-            }
-        }
-
-        stage('Docker Build') {
-            steps {
-                sh "docker build -t ${DOCKER_IMAGE}:${BUILD_NUMBER} -t ${DOCKER_IMAGE}:latest ."
             }
         }
     }
