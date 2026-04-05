@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -6,7 +6,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { marketplaceService } from '@/services/marketplace.service';
 import { useCartStore } from '@/stores/cart.store';
 import { checkoutSchema, type CheckoutForm } from '@/lib/validations';
-import { ReservationTimer } from '@/components/marketplace/ReservationTimer';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,7 +13,6 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { toast } from 'sonner';
 import {
   ShoppingCart,
@@ -28,8 +26,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { PAYMENT_METHODS } from '@/lib/constants';
-import type { CreateOrderRequest, PaymentMethod } from '@/types/marketplace';
+import type { CreateOrderRequest } from '@/types/marketplace';
 
 const STEPS = [
   { id: 1, label: 'Panier', icon: ShoppingCart },
@@ -42,7 +39,6 @@ export function CheckoutPage() {
   const navigate = useNavigate();
   const { items, totalPrice, clearCart } = useCartStore();
   const [step, setStep] = useState(1);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('CREDIT_CARD');
   const [orderCreated, setOrderCreated] = useState<{ id: number; reservationExpiresAt?: string } | null>(null);
   const [paymentError, setPaymentError] = useState<string | null>(null);
 
@@ -108,7 +104,7 @@ export function CheckoutPage() {
       shippingAddress: formData.shippingAddress,
       notes: formData.notes || undefined,
       idempotencyKey,
-      paymentMethod,
+      paymentMethod: 'CREDIT_CARD',
     });
   };
 
@@ -117,12 +113,6 @@ export function CheckoutPage() {
     setPaymentError(null);
     checkoutSessionMutation.mutate(orderCreated.id);
   };
-
-  const handleReservationExpired = useCallback(() => {
-    toast.error('La réservation a expiré. Votre commande a été annulée.');
-    setOrderCreated(null);
-    setStep(1);
-  }, []);
 
   if (items.length === 0 && !orderCreated) {
     return (
@@ -193,16 +183,6 @@ export function CheckoutPage() {
           );
         })}
       </div>
-
-      {/* Reservation Timer */}
-      {orderCreated?.reservationExpiresAt && step >= 3 && (
-        <div className="mb-6">
-          <ReservationTimer
-            expiresAt={orderCreated.reservationExpiresAt}
-            onExpired={handleReservationExpired}
-          />
-        </div>
-      )}
 
       {/* Step 1: Cart Review */}
       {step === 1 && (
@@ -290,34 +270,6 @@ export function CheckoutPage() {
                 </div>
               </form>
 
-              {/* Payment Method Selection */}
-              <div className="mt-6">
-                <Label className="text-base font-medium">Méthode de paiement *</Label>
-                <RadioGroup
-                  value={paymentMethod}
-                  onValueChange={(val) => setPaymentMethod(val as PaymentMethod)}
-                  className="mt-3 space-y-3"
-                >
-                  {PAYMENT_METHODS.map((method) => (
-                    <div
-                      key={method.value}
-                      onClick={() => setPaymentMethod(method.value as PaymentMethod)}
-                      className={cn(
-                        'flex items-center gap-3 p-4 rounded-lg border cursor-pointer transition-all',
-                        paymentMethod === method.value
-                          ? 'border-primary bg-primary/5'
-                          : 'border-border hover:border-primary/30'
-                      )}
-                    >
-                      <RadioGroupItem value={method.value} id={`pm-${method.value}`} />
-                      <Label htmlFor={`pm-${method.value}`} className="flex-1 cursor-pointer font-medium">
-                        {method.label}
-                      </Label>
-                    </div>
-                  ))}
-                </RadioGroup>
-              </div>
-
               {/* Order summary sidebar */}
               <div className="mt-6 p-4 bg-muted/50 rounded-lg">
                 <p className="text-sm font-medium mb-2">Résumé</p>
@@ -364,134 +316,57 @@ export function CheckoutPage() {
         </div>
       )}
 
-      {/* Step 3: Payment */}
+      {/* Step 3: Payment (Stripe) */}
       {step === 3 && orderCreated && (
         <div className="max-w-3xl mx-auto">
           <Card className="bg-card border-border">
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <CreditCard className="h-5 w-5 text-primary" />
-                {paymentMethod === 'CREDIT_CARD' ? 'Paiement par carte' : 'Confirmation'}
+                Paiement par carte
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {/* CREDIT_CARD: Stripe redirect */}
-              {paymentMethod === 'CREDIT_CARD' && (
-                <>
-                  <p className="text-sm text-muted-foreground mb-4">
-                    Commande #{orderCreated.id} créée. Vous allez être redirigé vers Stripe pour effectuer le paiement.
-                  </p>
+              <p className="text-sm text-muted-foreground mb-4">
+                Commande #{orderCreated.id} créée. Vous allez être redirigé vers Stripe pour effectuer le paiement.
+              </p>
 
-                  {paymentError && (
-                    <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-lg flex items-start gap-2">
-                      <AlertTriangle className="h-4 w-4 text-red-500 mt-0.5" />
-                      <div>
-                        <p className="text-sm font-medium text-red-500">Échec du paiement</p>
-                        <p className="text-xs text-red-400">{paymentError}</p>
-                      </div>
-                    </div>
+              {paymentError && (
+                <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-lg flex items-start gap-2">
+                  <AlertTriangle className="h-4 w-4 text-red-500 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-medium text-red-500">Échec du paiement</p>
+                    <p className="text-xs text-red-400">{paymentError}</p>
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-6 p-4 bg-muted/50 rounded-lg">
+                <div className="flex justify-between text-lg font-bold">
+                  <span>Total à payer</span>
+                  <span>{totalPrice().toFixed(2)} DH</span>
+                </div>
+              </div>
+
+              <div className="flex gap-3 mt-6">
+                <Button variant="outline" disabled>
+                  <ArrowLeft className="h-4 w-4 mr-2" />
+                  Retour
+                </Button>
+                <Button className="flex-1" onClick={handleConfirmPayment} disabled={checkoutSessionMutation.isPending}>
+                  {checkoutSessionMutation.isPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Redirection vers Stripe...
+                    </>
+                  ) : (
+                    <>
+                      Payer avec Stripe
+                      <ArrowRight className="h-4 w-4 ml-2" />
+                    </>
                   )}
-
-                  <div className="mt-6 p-4 bg-muted/50 rounded-lg">
-                    <div className="flex justify-between text-lg font-bold">
-                      <span>Total à payer</span>
-                      <span>{totalPrice().toFixed(2)} DH</span>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-3 mt-6">
-                    <Button variant="outline" disabled>
-                      <ArrowLeft className="h-4 w-4 mr-2" />
-                      Retour
-                    </Button>
-                    <Button className="flex-1" onClick={handleConfirmPayment} disabled={checkoutSessionMutation.isPending}>
-                      {checkoutSessionMutation.isPending ? (
-                        <>
-                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                          Redirection vers Stripe...
-                        </>
-                      ) : (
-                        <>
-                          Payer avec Stripe
-                          <ArrowRight className="h-4 w-4 ml-2" />
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                </>
-              )}
-
-              {/* CASH_ON_DELIVERY: Confirmation */}
-              {paymentMethod === 'CASH_ON_DELIVERY' && (
-                <>
-                  <div className="text-center py-6">
-                    <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto mb-4" />
-                    <h3 className="text-lg font-semibold mb-2">Commande confirmée !</h3>
-                    <p className="text-sm text-muted-foreground mb-1">
-                      Commande #{orderCreated.id} enregistrée avec succès.
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      Le paiement sera effectué à la livraison.
-                    </p>
-                  </div>
-
-                  <div className="p-4 bg-muted/50 rounded-lg">
-                    <div className="flex justify-between text-lg font-bold">
-                      <span>Total à payer à la livraison</span>
-                      <span>{totalPrice().toFixed(2)} DH</span>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-3 mt-6">
-                    <Button
-                      className="flex-1"
-                      onClick={() => {
-                        clearCart();
-                        navigate(`/client/orders/${orderCreated.id}`);
-                      }}
-                    >
-                      <Package className="h-4 w-4 mr-2" />
-                      Suivre ma commande
-                    </Button>
-                  </div>
-                </>
-              )}
-
-              {/* BANK_TRANSFER: Bank details + confirmation */}
-              {paymentMethod === 'BANK_TRANSFER' && (
-                <>
-                  <div className="text-center py-4">
-                    <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto mb-4" />
-                    <h3 className="text-lg font-semibold mb-2">Commande confirmée !</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Commande #{orderCreated.id} enregistrée. Veuillez effectuer le virement bancaire avec les informations ci-dessous.
-                    </p>
-                  </div>
-
-                  <div className="p-4 bg-blue-500/10 border border-blue-500/20 rounded-lg space-y-2">
-                    <p className="text-sm font-semibold text-blue-600">Informations bancaires</p>
-                    <div className="text-sm space-y-1">
-                      <p><span className="text-muted-foreground">Banque :</span> <span className="font-medium">CIH Bank</span></p>
-                      <p><span className="text-muted-foreground">RIB :</span> <span className="font-mono font-medium">230 780 0114578900001 20</span></p>
-                      <p><span className="text-muted-foreground">Référence :</span> <span className="font-mono font-medium">CMD-{orderCreated.id}</span></p>
-                      <p><span className="text-muted-foreground">Montant :</span> <span className="font-semibold">{totalPrice().toFixed(2)} DH</span></p>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-3 mt-6">
-                    <Button
-                      className="flex-1"
-                      onClick={() => {
-                        clearCart();
-                        navigate(`/client/orders/${orderCreated.id}`);
-                      }}
-                    >
-                      <Package className="h-4 w-4 mr-2" />
-                      Suivre ma commande
-                    </Button>
-                  </div>
-                </>
-              )}
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </div>

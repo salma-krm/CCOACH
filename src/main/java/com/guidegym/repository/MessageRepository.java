@@ -20,4 +20,12 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
     List<Message> findByReceiverIdAndSenderIdAndIsReadFalse(Long receiverId, Long senderId);
 
     long countByReceiverIdAndIsReadFalse(Long receiverId);
+
+    @Query("SELECT DISTINCT CASE WHEN m.sender.id = :userId THEN m.receiver.id ELSE m.sender.id END " +
+            "FROM Message m WHERE m.sender.id = :userId OR m.receiver.id = :userId")
+    List<Long> findChatContactIds(@Param("userId") Long userId);
+
+    @Query("SELECT m FROM Message m WHERE (m.sender.id = :userId1 AND m.receiver.id = :userId2) " +
+            "OR (m.sender.id = :userId2 AND m.receiver.id = :userId1) ORDER BY m.createdAt DESC LIMIT 1")
+    java.util.Optional<Message> findLastMessageBetween(@Param("userId1") Long userId1, @Param("userId2") Long userId2);
 }

@@ -6,6 +6,7 @@ import com.guidegym.dto.response.CoachProfileResponse;
 import com.guidegym.entity.ClientProfile;
 import com.guidegym.entity.CoachProfile;
 import com.guidegym.entity.User;
+import com.guidegym.exception.BadRequestException;
 import com.guidegym.exception.ResourceNotFoundException;
 import com.guidegym.repository.ClientProfileRepository;
 import com.guidegym.repository.CoachProfileRepository;
@@ -79,10 +80,28 @@ public class ClientService {
         ClientProfile clientProfile = clientProfileRepository.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Client profile not found for user id: " + userId));
 
+        if (clientProfile.getCoach() != null) {
+            throw new BadRequestException("Vous devez d'abord vous désabonner de votre coach actuel avant de vous abonner à un autre");
+        }
+
         CoachProfile coachProfile = coachProfileRepository.findById(coachId)
                 .orElseThrow(() -> new ResourceNotFoundException("Coach profile not found with id: " + coachId));
 
         clientProfile.setCoach(coachProfile);
+        clientProfile = clientProfileRepository.save(clientProfile);
+        return mapToClientProfileResponse(clientProfile);
+    }
+
+    @Transactional
+    public ClientProfileResponse unassignCoach(Long userId) {
+        ClientProfile clientProfile = clientProfileRepository.findByUserId(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Client profile not found for user id: " + userId));
+
+        if (clientProfile.getCoach() == null) {
+            throw new BadRequestException("Aucun coach assigné");
+        }
+
+        clientProfile.setCoach(null);
         clientProfile = clientProfileRepository.save(clientProfile);
         return mapToClientProfileResponse(clientProfile);
     }

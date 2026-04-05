@@ -27,7 +27,7 @@ public class SubscriptionService {
         User client = userRepository.findById(req.getClientId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + req.getClientId()));
 
-        // Deactivate existing active subscription if present
+
         subscriptionRepository.findByClientIdAndActiveTrue(req.getClientId())
                 .ifPresent(existing -> {
                     existing.setActive(false);
@@ -77,13 +77,6 @@ public class SubscriptionService {
 
         subscription.setActive(false);
         subscriptionRepository.save(subscription);
-    }
-
-    @Transactional(readOnly = true)
-    public boolean hasActiveSubscription(Long clientId) {
-        return subscriptionRepository
-                .findByClientIdAndActiveTrueAndEndDateAfter(clientId, LocalDateTime.now())
-                .isPresent();
     }
 
     private SubscriptionResponse mapToSubscriptionResponse(Subscription subscription) {

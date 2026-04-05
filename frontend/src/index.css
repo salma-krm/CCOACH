@@ -47,15 +47,51 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Dark gym theme - always dark */
+/* Light theme */
 :root {
+  --background: #fafafa;
+  --foreground: #0f0f0f;
+  --card: #ffffff;
+  --card-foreground: #0f0f0f;
+  --popover: #ffffff;
+  --popover-foreground: #0f0f0f;
+  --primary: #7c3aed;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a;
+  --accent: #f4f4f5;
+  --accent-foreground: #18181b;
+  --destructive: #ef4444;
+  --border: #e4e4e7;
+  --input: #e4e4e7;
+  --ring: #7c3aed;
+  --chart-1: #7c3aed;
+  --chart-2: #06b6d4;
+  --chart-3: #f59e0b;
+  --chart-4: #f97316;
+  --chart-5: #ec4899;
+  --radius: 0.75rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #71717a;
+  --sidebar-primary: #7c3aed;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f4f4f5;
+  --sidebar-accent-foreground: #18181b;
+  --sidebar-border: #e4e4e7;
+  --sidebar-ring: #7c3aed;
+}
+
+/* Dark theme */
+.dark {
   --background: #0f0f0f;
   --foreground: #fafafa;
   --card: #1e1e1e;
   --card-foreground: #fafafa;
   --popover: #1e1e1e;
   --popover-foreground: #fafafa;
-  --primary: #84cc16;
+  --primary: #a78bfa;
   --primary-foreground: #0f0f0f;
   --secondary: #262626;
   --secondary-foreground: #fafafa;
@@ -66,21 +102,21 @@
   --destructive: #ef4444;
   --border: #2e2e2e;
   --input: #2e2e2e;
-  --ring: #84cc16;
-  --chart-1: #84cc16;
+  --ring: #a78bfa;
+  --chart-1: #a78bfa;
   --chart-2: #22d3ee;
-  --chart-3: #a78bfa;
+  --chart-3: #fbbf24;
   --chart-4: #f97316;
   --chart-5: #ec4899;
   --radius: 0.75rem;
   --sidebar: #171717;
   --sidebar-foreground: #a1a1aa;
-  --sidebar-primary: #84cc16;
+  --sidebar-primary: #a78bfa;
   --sidebar-primary-foreground: #0f0f0f;
   --sidebar-accent: #262626;
   --sidebar-accent-foreground: #fafafa;
   --sidebar-border: #2e2e2e;
-  --sidebar-ring: #84cc16;
+  --sidebar-ring: #a78bfa;
 }
 
 @layer base {
@@ -102,15 +138,30 @@
   height: 6px;
 }
 
-::-webkit-scrollbar-track {
+.dark ::-webkit-scrollbar-track,
+:root:is(.dark) ::-webkit-scrollbar-track {
   background: #0f0f0f;
 }
 
-::-webkit-scrollbar-thumb {
+::-webkit-scrollbar-track {
+  background: #fafafa;
+}
+
+.dark ::-webkit-scrollbar-thumb,
+:root:is(.dark) ::-webkit-scrollbar-thumb {
   background: #2e2e2e;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d4d4d8;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
+  background: #a1a1aa;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover,
+:root:is(.dark) ::-webkit-scrollbar-thumb:hover {
   background: #3e3e3e;
 }

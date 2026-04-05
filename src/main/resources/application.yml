@@ -2,6 +2,11 @@ server:
   port: ${SERVER_PORT:8080}
 
 spring:
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 500MB
+      max-request-size: 500MB
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/guidegym}
     username: ${DB_USERNAME:macm1}
@@ -29,6 +34,8 @@ app:
   marketplace:
     reservation-timeout-minutes: 30
     reservation-check-interval-ms: 300000
+  uploads:
+    dir: ${UPLOADS_DIR:uploads}
   stripe:
     secret-key: ${STRIPE_SECRET:${STRIPE_SECRET_KEY:}}
     webhook-secret: ${STRIPE_WEBHOOK_SECRET:}

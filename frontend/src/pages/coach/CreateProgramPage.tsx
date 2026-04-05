@@ -1,21 +1,37 @@
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { useNavigate, useParams } from 'react-router-dom';
 import { coachService } from '@/services/coach.service';
 import { createProgramSchema, type CreateProgramForm } from '@/lib/validations';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { PageSkeleton } from '@/components/shared/LoadingSkeleton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Plus, Trash2, ArrowLeft, Dumbbell } from 'lucide-react';
 import { toast } from 'sonner';
+import { useEffect } from 'react';
 
 export function CreateProgramPage() {
   const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
+  const isEditing = !!id;
+
+  const { data: clients = [] } = useQuery({
+    queryKey: ['coach', 'clients'],
+    queryFn: coachService.getClients,
+  });
+
+  const { data: existingProgram, isLoading: programLoading } = useQuery({
+    queryKey: ['coach', 'programs', Number(id)],
+    queryFn: () => coachService.getProgramById(Number(id)),
+    enabled: isEditing,
+  });
 
   const form = useForm<CreateProgramForm>({
     resolver: zodResolver(createProgramSchema) as any,
@@ -27,24 +43,69 @@ export function CreateProgramPage() {
     },
   });
 
+  useEffect(() => {
+    if (existingProgram) {
+      form.reset({
+        name: existingProgram.name,
+        description: existingProgram.description || '',
+        durationWeeks: existingProgram.durationWeeks || existingProgram.durationValue,
+        days: existingProgram.days?.map((day) => ({
+          dayNumber: day.dayNumber,
+          name: day.name || '',
+          notes: day.notes || '',
+          exercises: day.exercises?.map((ex) => ({
+            name: ex.name,
+            setsCount: ex.setsCount ?? 3,
+            repsCount: ex.repsCount ?? 10,
+            durationSeconds: ex.durationSeconds,
+            restSeconds: ex.restSeconds,
+            orderIndex: ex.orderIndex,
+            notes: ex.notes,
+          })) || [{ name: '', setsCount: 3, repsCount: 10 }],
+        })) || [{ dayNumber: 1, name: 'Jour 1', exercises: [{ name: '', setsCount: 3, repsCount: 10 }] }],
+      });
+    }
+  }, [existingProgram, form]);
+
   const { fields: dayFields, append: addDay, remove: removeDay } = useFieldArray({
     control: form.control,
     name: 'days',
   });
 
-  const mutation = useMutation({
+  const createMutation = useMutation({
     mutationFn: (data: CreateProgramForm) => coachService.createProgram(data),
     onSuccess: () => {
-      toast.success('Programme créé !');
+      toast.success('Programme cree !');
       navigate('/coach/programs');
     },
-    onError: (e: any) => toast.error(e.response?.data?.message || 'Échec de la création du programme'),
+    onError: (e: any) => toast.error(e.response?.data?.message || 'Echec de la creation du programme'),
   });
+
+  const updateMutation = useMutation({
+    mutationFn: (data: CreateProgramForm) => coachService.updateProgram(Number(id), data),
+    onSuccess: () => {
+      toast.success('Programme mis a jour !');
+      navigate('/coach/programs');
+    },
+    onError: (e: any) => toast.error(e.response?.data?.message || 'Echec de la mise a jour'),
+  });
+
+  const handleSubmit = (data: CreateProgramForm) => {
+    if (isEditing) {
+      updateMutation.mutate(data);
+    } else {
+      createMutation.mutate(data);
+    }
+  };
+
+  const isSaving = createMutation.isPending || updateMutation.isPending;
+
+  if (isEditing && programLoading) return <PageSkeleton />;
 
   return (
     <div>
       <PageHeader
-        title="Créer un programme"
+        title={isEditing ? 'Modifier le programme' : 'Creer un programme'}
         action={
           <Button variant="outline" onClick={() => navigate('/coach/programs')}>
             <ArrowLeft className="h-4 w-4 mr-2" /> Retour
@@ -52,13 +113,13 @@ export function CreateProgramPage() {
         }
       />
 
-      <form onSubmit={form.handleSubmit((data) => mutation.mutate(data))} className="space-y-6 max-w-3xl">
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6 max-w-3xl">
         <Card className="bg-card border-border">
-          <CardHeader><CardTitle>Détails du programme</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Details du programme</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label>Nom du programme</Label>
-              <Input placeholder="ex. Programme Force Débutant" {...form.register('name')} />
+              <Input placeholder="ex. Programme Force Debutant" {...form.register('name')} />
               {form.formState.errors.name && <p className="text-sm text-destructive">{form.formState.errors.name.message}</p>}
             </div>
             <div className="space-y-2">
@@ -66,8 +127,26 @@ export function CreateProgramPage() {
               <Textarea {...form.register('description')} />
             </div>
             <div className="space-y-2">
-              <Label>Durée (semaines)</Label>
+              <Label>Duree (semaines)</Label>
               <Input type="number" className="w-32" {...form.register('durationWeeks')} />
+            </div>
+            <div className="space-y-2">
+              <Label>Assigner a un client (optionnel)</Label>
+              <Select
+                value={form.watch('clientId')?.toString() ?? ''}
+                onValueChange={(val) => form.setValue('clientId', val ? Number(val) : undefined)}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Aucun client selectionne" />
+                </SelectTrigger>
+                <SelectContent>
+                  {clients.map((client) => (
+                    <SelectItem key={client.id} value={client.id.toString()}>
+                      {client.firstName} {client.lastName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </CardContent>
         </Card>
@@ -75,7 +154,7 @@ export function CreateProgramPage() {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold flex items-center gap-2">
-              <Dumbbell className="h-5 w-5 text-primary" /> Jours d'entraînement
+              <Dumbbell className="h-5 w-5 text-primary" /> Jours d'entrainement
             </h2>
             <Button
               type="button"
@@ -100,8 +179,8 @@ export function CreateProgramPage() {
         </div>
 
         <div className="flex gap-3">
-          <Button type="submit" disabled={mutation.isPending} className="px-8">
-            {mutation.isPending ? 'Création...' : 'Créer le programme'}
+          <Button type="submit" disabled={isSaving} className="px-8">
+            {isSaving ? (isEditing ? 'Mise a jour...' : 'Creation...') : (isEditing ? 'Mettre a jour' : 'Creer le programme')}
           </Button>
           <Button type="button" variant="outline" onClick={() => navigate('/coach/programs')}>
             Annuler
@@ -146,9 +225,9 @@ function DayBuilder({ dayIndex, form, onRemove, canRemove }: { dayIndex: number;
                 <div className="col-span-2 sm:col-span-4">
                   <Input placeholder="Nom de l'exercice" {...form.register(`days.${dayIndex}.exercises.${exIndex}.name`)} />
                 </div>
-                <Input type="number" placeholder="Séries" {...form.register(`days.${dayIndex}.exercises.${exIndex}.setsCount`)} />
-                <Input type="number" placeholder="Répétitions" {...form.register(`days.${dayIndex}.exercises.${exIndex}.repsCount`)} />
-                <Input type="number" placeholder="Durée (s)" {...form.register(`days.${dayIndex}.exercises.${exIndex}.durationSeconds`)} />
+                <Input type="number" placeholder="Series" {...form.register(`days.${dayIndex}.exercises.${exIndex}.setsCount`)} />
+                <Input type="number" placeholder="Repetitions" {...form.register(`days.${dayIndex}.exercises.${exIndex}.repsCount`)} />
+                <Input type="number" placeholder="Duree (s)" {...form.register(`days.${dayIndex}.exercises.${exIndex}.durationSeconds`)} />
                 <Input type="number" placeholder="Repos (s)" {...form.register(`days.${dayIndex}.exercises.${exIndex}.restSeconds`)} />
               </div>
               <Button

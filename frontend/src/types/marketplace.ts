@@ -1,6 +1,6 @@
 // Marketplace Types
 
-export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'PAID' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED' | 'REFUNDED' | 'PARTIALLY_REFUNDED';
+export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED' | 'REFUNDED' | 'PARTIALLY_REFUNDED';
 export type PaymentStatus = 'PENDING' | 'AUTHORIZED' | 'COMPLETED' | 'FAILED' | 'CANCELLED' | 'REFUNDED' | 'PARTIALLY_REFUNDED';
 export type PaymentMethod = 'CREDIT_CARD' | 'CASH_ON_DELIVERY' | 'BANK_TRANSFER';
 export type ShipmentStatus = 'PREPARING' | 'SHIPPED' | 'IN_TRANSIT' | 'DELIVERED' | 'LOST' | 'RETURNED';
@@ -93,6 +93,10 @@ export interface ShipmentResponse {
   shippedAt?: string;
   deliveredAt?: string;
   createdAt: string;
+  customerName?: string;
+  orderStatus?: string;
+  orderAmount?: number;
+  shippingAddress?: string;
 }
 
 export interface OrderResponse {

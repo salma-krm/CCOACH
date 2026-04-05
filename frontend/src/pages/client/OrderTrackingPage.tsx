@@ -34,9 +34,8 @@ import { PAYMENT_METHODS } from '@/lib/constants';
 
 const ORDER_TIMELINE_STEPS = [
   { status: 'PENDING', label: 'En attente', icon: Clock },
-  { status: 'CONFIRMED', label: 'Confirmée', icon: CheckCircle2 },
-  { status: 'PROCESSING', label: 'En traitement', icon: Package },
-  { status: 'SHIPPED', label: 'Expédiée', icon: Truck },
+  { status: 'CONFIRMED', label: 'Confirmée', icon: Package },
+  { status: 'SHIPPED', label: 'En cours de livraison', icon: Truck },
   { status: 'DELIVERED', label: 'Livrée', icon: PackageCheck },
 ];
 
@@ -57,15 +56,15 @@ export function OrderTrackingPage() {
   const isRefunded = order.status === 'REFUNDED' || order.status === 'PARTIALLY_REFUNDED';
   const isTerminal = isCancelled || isRefunded || order.status === 'DELIVERED';
 
-  // Determine the current step index (PAID maps to CONFIRMED in the timeline)
-  const timelineStatus = order.status === 'PAID' ? 'CONFIRMED' : order.status;
+  // Determine the current step index (PROCESSING maps to CONFIRMED in the timeline)
+  const timelineStatus = order.status === 'PROCESSING' ? 'CONFIRMED' : order.status;
   const currentStepIndex = ORDER_TIMELINE_STEPS.findIndex((s) => s.status === timelineStatus);
 
   // Shipment timeline
   const SHIPMENT_STEPS = [
     { status: 'PREPARING', label: 'Préparation', icon: Package },
-    { status: 'SHIPPED', label: 'Expédié', icon: Truck },
-    { status: 'IN_TRANSIT', label: 'En transit', icon: Clock },
+    { status: 'SHIPPED', label: 'En cours de livraison', icon: Truck },
+    { status: 'IN_TRANSIT', label: 'En cours de livraison', icon: Clock },
     { status: 'DELIVERED', label: 'Livré', icon: PackageCheck },
   ];
   const shipmentStepIndex = order.shipment

@@ -8,15 +8,33 @@ import { SearchFilterBar } from '@/components/shared/SearchFilterBar';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { PageSkeleton } from '@/components/shared/LoadingSkeleton';
 import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Video, Lock, Play, ExternalLink } from 'lucide-react';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Video, Lock, Play, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { VideoResponse } from '@/types';
 
+function getYouTubeId(url: string): string | null {
+  const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/);
+  return match ? match[1] : null;
+}
+
+function isLocalVideo(url: string): boolean {
+  return url.startsWith('/uploads/');
+}
+
+function getVideoPreview(video: VideoResponse): { type: 'img' | 'video' | 'none'; src: string } {
+  if (video.thumbnailUrl) return { type: 'img', src: video.thumbnailUrl };
+  const ytId = getYouTubeId(video.videoUrl);
+  if (ytId) return { type: 'img', src: `https://img.youtube.com/vi/${ytId}/hqdefault.jpg` };
+  if (video.videoUrl) return { type: 'video', src: video.videoUrl + '#t=0.5' };
+  return { type: 'none', src: '' };
+}
+
 export function ClientVideosPage() {
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
+  const [playingVideo, setPlayingVideo] = useState<VideoResponse | null>(null);
 
   const { data: videos = [], isLoading } = useQuery({
     queryKey: ['videos'],
@@ -43,11 +61,11 @@ export function ClientVideosPage() {
 
   return (
     <div>
-      <PageHeader title="Vidéos" description="Parcourir les vidéos d'entraînement" />
+      <PageHeader title="Videos" description="Parcourir les videos d'entrainement" />
       <SearchFilterBar
         searchValue={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Rechercher des vidéos..."
+        searchPlaceholder="Rechercher des videos..."
         filters={[{
           value: typeFilter,
           onChange: setTypeFilter,
@@ -57,18 +75,21 @@ export function ClientVideosPage() {
       />
 
       {filtered.length === 0 ? (
-        <EmptyState icon={Video} title="Aucune vidéo trouvée" />
+        <EmptyState icon={Video} title="Aucune video trouvee" />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map((video) => {
             const locked = video.videoType === 'PREMIUM' && !isPremium;
+            const preview = getVideoPreview(video);
             return (
               <Card key={video.id} className={cn('bg-card border-border overflow-hidden transition-colors', locked ? 'opacity-75' : 'hover:border-primary/30')}>
-                <div className="aspect-video bg-muted relative">
-                  {video.thumbnailUrl ? (
-                    <img src={video.thumbnailUrl} alt={video.title} className="w-full h-full object-cover" />
+                <div className="aspect-video bg-black relative">
+                  {preview.type === 'img' ? (
+                    <img src={preview.src} alt={video.title} className="w-full h-full object-cover" />
+                  ) : preview.type === 'video' ? (
+                    <video src={preview.src} muted preload="metadata" className="w-full h-full object-cover pointer-events-none" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center">
+                    <div className="w-full h-full flex items-center justify-center bg-muted">
                       <Video className="h-10 w-10 text-muted-foreground" />
                     </div>
                   )}
@@ -81,13 +102,14 @@ export function ClientVideosPage() {
                     </div>
                   )}
                   {!locked && (
-                    <div className="absolute inset-0 bg-black/30 opacity-0 hover:opacity-100 flex items-center justify-center transition-opacity">
-                      <a href={video.videoUrl} target="_blank" rel="noopener noreferrer">
-                        <div className="h-14 w-14 rounded-full bg-primary flex items-center justify-center">
-                          <Play className="h-6 w-6 text-primary-foreground ml-0.5" />
-                        </div>
-                      </a>
-                    </div>
+                    <button
+                      className="absolute inset-0 bg-black/20 hover:bg-black/40 flex items-center justify-center transition-colors"
+                      onClick={() => setPlayingVideo(video)}
+                    >
+                      <div className="h-14 w-14 rounded-full bg-primary/90 hover:bg-primary flex items-center justify-center shadow-lg transition-colors">
+                        <Play className="h-6 w-6 text-primary-foreground ml-0.5" />
+                      </div>
+                    </button>
                   )}
                 </div>
                 <CardContent className="p-4">
@@ -104,6 +126,63 @@ export function ClientVideosPage() {
           })}
         </div>
       )}
+
+      {/* Video Player Modal */}
+      <Dialog open={!!playingVideo} onOpenChange={(open) => { if (!open) setPlayingVideo(null); }}>
+        <DialogContent className="max-w-6xl p-0 overflow-hidden">
+          {playingVideo && (() => {
+            const ytId = getYouTubeId(playingVideo.videoUrl);
+            if (ytId) {
+              return (
+                <div className="aspect-video">
+                  <iframe
+                    src={`https://www.youtube.com/embed/${ytId}?autoplay=1`}
+                    className="w-full h-full"
+                    allow="autoplay; encrypted-media"
+                    allowFullScreen
+                  />
+                </div>
+              );
+            }
+            if (isLocalVideo(playingVideo.videoUrl)) {
+              return (
+                <div className="aspect-video bg-black">
+                  <video
+                    src={playingVideo.videoUrl}
+                    controls
+                    autoPlay
+                    className="w-full h-full"
+                  />
+                </div>
+              );
+            }
+            // External URL - try HTML5 video, fallback to link
+            return (
+              <div className="aspect-video bg-black">
+                <video
+                  src={playingVideo.videoUrl}
+                  controls
+                  autoPlay
+                  className="w-full h-full"
+                  onError={(e) => {
+                    // If video can't play, open in new tab
+                    window.open(playingVideo.videoUrl, '_blank');
+                    setPlayingVideo(null);
+                  }}
+                />
+              </div>
+            );
+          })()}
+          <div className="p-4">
+            <h2 className="text-lg font-semibold">{playingVideo?.title}</h2>
+            {playingVideo?.description && <p className="text-sm text-muted-foreground mt-1">{playingVideo.description}</p>}
+            <div className="flex items-center gap-2 mt-2">
+              {playingVideo && <StatusBadge status={playingVideo.videoType} />}
+              {playingVideo?.coachName && <span className="text-sm text-muted-foreground">par {playingVideo.coachName}</span>}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -158,6 +158,7 @@ export interface CreateProgramRequest {
   durationUnit?: ProgramDurationUnit;
   durationWeeks?: number;
   days: CreateProgramDayRequest[];
+  clientId?: number;
 }
 
 export interface AutoGenerateProgramRequest {
@@ -209,6 +210,15 @@ export interface CreateVideoRequest {
   videoUrl: string;
   thumbnailUrl?: string;
   videoType: VideoType;
+  categoryId?: number;
+}
+
+export interface UpdateVideoRequest {
+  title?: string;
+  description?: string;
+  videoUrl?: string;
+  thumbnailUrl?: string;
+  videoType?: VideoType;
   categoryId?: number;
 }
 

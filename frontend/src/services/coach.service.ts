@@ -1,5 +1,5 @@
 import api from '@/lib/axios';
-import type { ApiResponse, CoachProfileResponse, UpdateCoachProfileRequest, ClientProfileResponse, ProgramResponse, CreateProgramRequest, VideoResponse, CreateVideoRequest } from '@/types';
+import type { ApiResponse, CoachProfileResponse, UpdateCoachProfileRequest, ClientProfileResponse, ProgramResponse, CreateProgramRequest, VideoResponse, CreateVideoRequest, UpdateVideoRequest } from '@/types';
 
 export const coachService = {
   getProfile: () =>
@@ -20,6 +20,9 @@ export const coachService = {
   createProgram: (data: CreateProgramRequest) =>
     api.post<ApiResponse<ProgramResponse>>('/coach/programs', data).then(r => r.data.data),
 
+  updateProgram: (id: number, data: CreateProgramRequest) =>
+    api.put<ApiResponse<ProgramResponse>>(`/coach/programs/${id}`, data).then(r => r.data.data),
+
   deleteProgram: (id: number) =>
     api.delete(`/coach/programs/${id}`),
 
@@ -31,6 +34,9 @@ export const coachService = {
 
   createVideo: (data: CreateVideoRequest) =>
     api.post<ApiResponse<VideoResponse>>('/coach/videos', data).then(r => r.data.data),
+
+  updateVideo: (id: number, data: UpdateVideoRequest) =>
+    api.put<ApiResponse<VideoResponse>>(`/coach/videos/${id}`, data).then(r => r.data.data),
 
   deleteVideo: (id: number) =>
     api.delete(`/coach/videos/${id}`),

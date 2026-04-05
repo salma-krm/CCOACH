@@ -50,7 +50,7 @@ export function ClientProgramPage() {
     return (
       <div>
         <PageHeader title="Mon Programme" />
-        <Card className="bg-card border-border mb-6 max-w-xl">
+        <Card className="bg-card border-border mb-6">
           <CardHeader>
             <CardTitle>Durée souhaitée</CardTitle>
           </CardHeader>
@@ -107,7 +107,7 @@ export function ClientProgramPage() {
         }
       />
 
-      <Card className="bg-card border-border mb-6 max-w-xl">
+      <Card className="bg-card border-border mb-6">
         <CardHeader>
           <CardTitle>Durée du programme</CardTitle>
         </CardHeader>

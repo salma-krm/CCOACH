@@ -10,4 +10,7 @@ export const videoService = {
 
   getFree: () =>
     api.get<ApiResponse<VideoResponse[]>>('/videos/free').then(r => r.data.data),
+
+  getByCoach: (coachId: number) =>
+    api.get<ApiResponse<VideoResponse[]>>(`/videos/coach/${coachId}`).then(r => r.data.data),
 };

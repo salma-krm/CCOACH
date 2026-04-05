@@ -25,4 +25,5 @@ public class CreateProgramRequest {
     private ProgramDurationUnit durationUnit;
     private Integer durationWeeks;
     private List<CreateProgramDayRequest> days;
+    private Long clientId;
 }

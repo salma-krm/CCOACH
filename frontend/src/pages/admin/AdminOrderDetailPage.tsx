@@ -10,10 +10,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
-import { Switch } from '@/components/ui/switch';
 import {
   Select,
   SelectContent,
@@ -37,30 +35,22 @@ import {
 } from '@/components/ui/table';
 import {
   ArrowLeft,
-  CreditCard,
   Truck,
   Package,
   MapPin,
   User,
   History,
-  RefreshCw,
-  AlertTriangle,
-  XCircle,
   CheckCircle2,
   Clock,
 } from 'lucide-react';
-import { ORDER_STATUS_LABELS, PAYMENT_METHODS, SHIPMENT_STATUS_LABELS } from '@/lib/constants';
+import { SHIPMENT_STATUS_LABELS } from '@/lib/constants';
 import { toast } from 'sonner';
-import { cn } from '@/lib/utils';
-import type { OrderStatus, PaymentMethod, ShipmentStatus } from '@/types/marketplace';
+import type { ShipmentStatus } from '@/types/marketplace';
 
 export function AdminOrderDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
-
-  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<string>('');
 
   const [shipmentDialogOpen, setShipmentDialogOpen] = useState(false);
   const [trackingNumber, setTrackingNumber] = useState('');
@@ -69,17 +59,6 @@ export function AdminOrderDetailPage() {
   const [updateShipmentDialogOpen, setUpdateShipmentDialogOpen] = useState(false);
   const [shipmentStatus, setShipmentStatus] = useState<string>('');
   const [updatedTrackingNumber, setUpdatedTrackingNumber] = useState('');
-
-  const [statusDialogOpen, setStatusDialogOpen] = useState(false);
-  const [newStatus, setNewStatus] = useState<string>('');
-
-  const [refundDialogOpen, setRefundDialogOpen] = useState(false);
-  const [refundAmount, setRefundAmount] = useState('');
-  const [refundReason, setRefundReason] = useState('');
-  const [restockItems, setRestockItems] = useState(true);
-
-  const [failPaymentDialogOpen, setFailPaymentDialogOpen] = useState(false);
-  const [failReason, setFailReason] = useState('');
 
   const { data: order, isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'marketplace', 'order', id],
@@ -92,57 +71,13 @@ export function AdminOrderDetailPage() {
     enabled: !!id,
   });
 
-  const { data: refunds = [] } = useQuery({
-    queryKey: ['admin', 'marketplace', 'refunds', 'order', id],
-    queryFn: () => adminMarketplaceService.getRefundsByOrderId(Number(id)),
-    enabled: !!id,
-  });
-
   const invalidateAll = () => {
     qc.invalidateQueries({ queryKey: ['admin', 'marketplace', 'order', id] });
     qc.invalidateQueries({ queryKey: ['admin', 'marketplace', 'orders'] });
     qc.invalidateQueries({ queryKey: ['admin', 'marketplace', 'order', id, 'history'] });
-    qc.invalidateQueries({ queryKey: ['admin', 'marketplace', 'refunds', 'order', id] });
     qc.invalidateQueries({ queryKey: ['admin', 'marketplace', 'payments'] });
     qc.invalidateQueries({ queryKey: ['admin', 'marketplace', 'stats'] });
   };
-
-  const updateStatusMutation = useMutation({
-    mutationFn: (status: OrderStatus) =>
-      adminMarketplaceService.updateOrderStatus(Number(id), { status }),
-    onSuccess: () => {
-      invalidateAll();
-      toast.success('Statut de la commande mis à jour');
-      setStatusDialogOpen(false);
-    },
-    onError: (e: any) => toast.error(e.response?.data?.message || 'Échec de la mise à jour du statut'),
-  });
-
-  const processPaymentMutation = useMutation({
-    mutationFn: (method: PaymentMethod) =>
-      adminMarketplaceService.processPayment({
-        orderId: Number(id),
-        paymentMethod: method,
-      }),
-    onSuccess: () => {
-      invalidateAll();
-      toast.success('Paiement traité avec succès');
-      setPaymentDialogOpen(false);
-      setPaymentMethod('');
-    },
-    onError: (e: any) => toast.error(e.response?.data?.message || 'Échec du traitement du paiement'),
-  });
-
-  const failPaymentMutation = useMutation({
-    mutationFn: () => adminMarketplaceService.failPayment(Number(id), failReason || undefined),
-    onSuccess: () => {
-      invalidateAll();
-      toast.success('Paiement marqué comme échoué');
-      setFailPaymentDialogOpen(false);
-      setFailReason('');
-    },
-    onError: (e: any) => toast.error(e.response?.data?.message || 'Échec de l\'opération'),
-  });
 
   const createShipmentMutation = useMutation({
     mutationFn: () =>
@@ -159,7 +94,7 @@ export function AdminOrderDetailPage() {
       setTrackingNumber('');
       setCarrier('');
     },
-    onError: () => toast.error("Échec de la création de l'expédition"),
+    onError: (e: any) => toast.error(e.response?.data?.message || "Échec de la création de l'expédition"),
   });
 
   const updateShipmentMutation = useMutation({
@@ -174,32 +109,11 @@ export function AdminOrderDetailPage() {
       toast.success('Expédition mise à jour avec succès');
       setUpdateShipmentDialogOpen(false);
     },
-    onError: () => toast.error("Échec de la mise à jour de l'expédition"),
-  });
-
-  const refundMutation = useMutation({
-    mutationFn: () =>
-      adminMarketplaceService.processRefund({
-        orderId: Number(id),
-        amount: parseFloat(refundAmount),
-        reason: refundReason || undefined,
-        restockItems,
-      }),
-    onSuccess: () => {
-      invalidateAll();
-      toast.success('Remboursement traité avec succès');
-      setRefundDialogOpen(false);
-      setRefundAmount('');
-      setRefundReason('');
-      setRestockItems(true);
-    },
-    onError: (e: any) => toast.error(e.response?.data?.message || 'Échec du remboursement'),
+    onError: (e: any) => toast.error(e.response?.data?.message || "Échec de la mise à jour de l'expédition"),
   });
 
   if (isLoading) return <PageSkeleton />;
   if (error || !order) return <ErrorState onRetry={refetch} />;
-
-  const canRefund = ['PAID', 'DELIVERED', 'PARTIALLY_REFUNDED'].includes(order.status);
 
   return (
     <div>
@@ -260,73 +174,6 @@ export function AdminOrderDetailPage() {
                   </TableRow>
                 </TableBody>
               </Table>
-            </CardContent>
-          </Card>
-
-          {/* Payment */}
-          <Card className="bg-card border-border">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <CreditCard className="h-5 w-5 text-primary" />
-                Paiement
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {order.payment ? (
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Montant</span>
-                    <span className="text-sm font-medium">{order.payment.amount.toFixed(2)} DH</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Méthode</span>
-                    <span className="text-sm font-medium">{order.payment.paymentMethod.replace(/_/g, ' ')}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Statut</span>
-                    <OrderStatusBadge status={order.payment.status} />
-                  </div>
-                  {order.payment.transactionReference && (
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">Réf. Transaction</span>
-                      <span className="text-sm font-mono">{order.payment.transactionReference}</span>
-                    </div>
-                  )}
-                  {order.payment.failureReason && (
-                    <div className="mt-2 p-3 bg-red-500/10 rounded-lg border border-red-500/20">
-                      <p className="text-sm font-medium text-red-500 flex items-center gap-1">
-                        <AlertTriangle className="h-4 w-4" />
-                        Raison de l'échec
-                      </p>
-                      <p className="text-sm text-red-400 mt-1">{order.payment.failureReason}</p>
-                    </div>
-                  )}
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Date</span>
-                    <span className="text-sm">{new Date(order.payment.createdAt).toLocaleDateString('fr-FR')}</span>
-                  </div>
-                  {order.payment.status === 'COMPLETED' && (
-                    <div className="pt-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="text-red-500 border-red-500/20 hover:bg-red-500/10"
-                        onClick={() => setFailPaymentDialogOpen(true)}
-                      >
-                        <XCircle className="h-4 w-4 mr-2" />
-                        Marquer comme échoué
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="text-center py-4">
-                  <p className="text-sm text-muted-foreground mb-3">Aucun paiement n'a été traité.</p>
-                  <Button onClick={() => setPaymentDialogOpen(true)}>
-                    <CreditCard className="h-4 w-4 mr-2" /> Traiter le paiement
-                  </Button>
-                </div>
-              )}
             </CardContent>
           </Card>
 
@@ -439,49 +286,6 @@ export function AdminOrderDetailPage() {
             </Card>
           )}
 
-          {/* Refunds */}
-          {refunds.length > 0 && (
-            <Card className="bg-card border-border">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <RefreshCw className="h-5 w-5 text-primary" />
-                  Remboursements
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>ID</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead className="text-right">Montant</TableHead>
-                      <TableHead>Statut</TableHead>
-                      <TableHead>Raison</TableHead>
-                      <TableHead>Date</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {refunds.map((refund) => (
-                      <TableRow key={refund.id}>
-                        <TableCell className="font-medium">#{refund.id}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline">
-                            {refund.refundType === 'FULL' ? 'Total' : 'Partiel'}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">{refund.amount.toFixed(2)} DH</TableCell>
-                        <TableCell>
-                          <OrderStatusBadge status={refund.status} />
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{refund.reason || '-'}</TableCell>
-                        <TableCell className="text-sm">{new Date(refund.createdAt).toLocaleDateString('fr-FR')}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-          )}
         </div>
 
         {/* Right sidebar */}
@@ -524,107 +328,8 @@ export function AdminOrderDetailPage() {
             </Card>
           )}
 
-          {/* Update Status */}
-          <Card className="bg-card border-border">
-            <CardHeader>
-              <CardTitle className="text-base">Mettre à jour le statut</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Button variant="outline" className="w-full" onClick={() => setStatusDialogOpen(true)}>
-                Changer le statut
-              </Button>
-            </CardContent>
-          </Card>
-
-          {/* Refund Button */}
-          {canRefund && (
-            <Card className="bg-card border-border border-orange-500/30">
-              <CardHeader>
-                <CardTitle className="text-base flex items-center gap-2">
-                  <RefreshCw className="h-4 w-4 text-orange-500" />
-                  Remboursement
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Button
-                  variant="outline"
-                  className="w-full text-orange-500 border-orange-500/20 hover:bg-orange-500/10"
-                  onClick={() => {
-                    setRefundAmount(String(order.totalAmount));
-                    setRefundDialogOpen(true);
-                  }}
-                >
-                  Traiter un remboursement
-                </Button>
-              </CardContent>
-            </Card>
-          )}
         </div>
       </div>
-
-      {/* Process Payment Dialog */}
-      <Dialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Traiter le paiement</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 pt-4">
-            <div>
-              <Label>Méthode de paiement</Label>
-              <Select value={paymentMethod} onValueChange={(v) => { if (v !== null) setPaymentMethod(v); }}>
-                <SelectTrigger className="mt-1.5">
-                  <SelectValue placeholder="Sélectionner" />
-                </SelectTrigger>
-                <SelectContent>
-                  {PAYMENT_METHODS.map((m) => (
-                    <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-muted-foreground">Montant</span>
-              <span className="font-semibold">{order.totalAmount.toFixed(2)} DH</span>
-            </div>
-            <Button
-              className="w-full"
-              disabled={!paymentMethod || processPaymentMutation.isPending}
-              onClick={() => processPaymentMutation.mutate(paymentMethod as PaymentMethod)}
-            >
-              {processPaymentMutation.isPending ? 'Traitement...' : 'Confirmer le paiement'}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Fail Payment Dialog */}
-      <Dialog open={failPaymentDialogOpen} onOpenChange={setFailPaymentDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Marquer le paiement comme échoué</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 pt-4">
-            <div>
-              <Label>Raison (facultatif)</Label>
-              <Textarea
-                className="mt-1.5"
-                value={failReason}
-                onChange={(e) => setFailReason(e.target.value)}
-                placeholder="Décrivez la raison de l'échec"
-                rows={3}
-              />
-            </div>
-            <Button
-              className="w-full"
-              variant="destructive"
-              disabled={failPaymentMutation.isPending}
-              onClick={() => failPaymentMutation.mutate()}
-            >
-              {failPaymentMutation.isPending ? 'Traitement...' : 'Confirmer l\'échec du paiement'}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
 
       {/* Create Shipment Dialog */}
       <Dialog open={shipmentDialogOpen} onOpenChange={setShipmentDialogOpen}>
@@ -679,86 +384,6 @@ export function AdminOrderDetailPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Update Status Dialog */}
-      <Dialog open={statusDialogOpen} onOpenChange={setStatusDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Mettre à jour le statut</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 pt-4">
-            <div>
-              <Label>Statut actuel</Label>
-              <div className="mt-1.5">
-                <OrderStatusBadge status={order.status} />
-              </div>
-            </div>
-            <div>
-              <Label>Nouveau statut</Label>
-              <Select value={newStatus} onValueChange={(v) => { if (v !== null) setNewStatus(v); }}>
-                <SelectTrigger className="mt-1.5">
-                  <SelectValue placeholder="Sélectionner" />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(ORDER_STATUS_LABELS).map(([v, { label }]) => (
-                    <SelectItem key={v} value={v}>{label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <Button className="w-full" disabled={!newStatus || updateStatusMutation.isPending} onClick={() => updateStatusMutation.mutate(newStatus as OrderStatus)}>
-              {updateStatusMutation.isPending ? 'Mise à jour...' : 'Mettre à jour le statut'}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Refund Dialog */}
-      <Dialog open={refundDialogOpen} onOpenChange={setRefundDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Traiter un remboursement</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 pt-4">
-            <div>
-              <Label>Montant (DH)</Label>
-              <Input
-                className="mt-1.5"
-                type="number"
-                min={0}
-                max={order.totalAmount}
-                step="0.01"
-                value={refundAmount}
-                onChange={(e) => setRefundAmount(e.target.value)}
-                placeholder="Entrer le montant"
-              />
-              <p className="text-xs text-muted-foreground mt-1">
-                Maximum : {order.totalAmount.toFixed(2)} DH
-              </p>
-            </div>
-            <div>
-              <Label>Raison (facultatif)</Label>
-              <Textarea
-                className="mt-1.5"
-                value={refundReason}
-                onChange={(e) => setRefundReason(e.target.value)}
-                placeholder="Raison du remboursement"
-                rows={2}
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <Label htmlFor="restock">Réapprovisionner le stock</Label>
-              <Switch id="restock" checked={restockItems} onCheckedChange={setRestockItems} />
-            </div>
-            <Button
-              className="w-full"
-              disabled={!refundAmount || parseFloat(refundAmount) <= 0 || refundMutation.isPending}
-              onClick={() => refundMutation.mutate()}
-            >
-              {refundMutation.isPending ? 'Traitement...' : 'Confirmer le remboursement'}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

@@ -13,4 +13,7 @@ export const chatService = {
 
   getUnreadCount: () =>
     api.get<ApiResponse<number>>('/chat/unread-count').then(r => r.data.data),
+
+  getContacts: () =>
+    api.get<ApiResponse<{ id: number; firstName: string; lastName: string; lastMessage?: string; lastMessageAt?: string }[]>>('/chat/contacts').then(r => r.data.data),
 };

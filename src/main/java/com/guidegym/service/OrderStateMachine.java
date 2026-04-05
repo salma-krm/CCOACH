@@ -48,11 +48,4 @@ public class OrderStateMachine {
 
         return order;
     }
-
-    public void validateTransition(OrderStatus from, OrderStatus to) {
-        if (!from.canTransitionTo(to)) {
-            throw new BadRequestException(
-                    String.format("Invalid order status transition: %s -> %s", from, to));
-        }
-    }
 }

@@ -50,7 +50,7 @@ export function CoachProfilePage() {
   return (
     <div>
       <PageHeader title="Mon Profil" description="Gérer votre profil coach" />
-      <Card className="bg-card border-border max-w-2xl">
+      <Card className="bg-card border-border">
         <CardHeader>
           <div className="flex items-center gap-4">
             <Avatar className="h-16 w-16">

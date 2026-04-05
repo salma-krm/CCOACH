@@ -77,6 +77,17 @@ public class ProgramService {
         }
 
         program = programRepository.save(program);
+
+        if (req.getClientId() != null) {
+            ClientProfile clientProfile = clientProfileRepository.findById(req.getClientId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Client profile not found with id: " + req.getClientId()));
+            if (clientProfile.getCoach() == null || !clientProfile.getCoach().getId().equals(coach.getId())) {
+                throw new ForbiddenException("This client is not assigned to you");
+            }
+            clientProfile.setAssignedProgram(program);
+            clientProfileRepository.save(clientProfile);
+        }
+
         return mapToProgramResponse(program);
     }
 
@@ -95,6 +106,72 @@ public class ProgramService {
     public ProgramResponse getProgramById(Long programId) {
         Program program = programRepository.findById(programId)
                 .orElseThrow(() -> new ResourceNotFoundException("Program not found with id: " + programId));
+        return mapToProgramResponse(program);
+    }
+
+    @Transactional
+    public ProgramResponse updateProgram(Long coachUserId, Long programId, CreateProgramRequest req) {
+        CoachProfile coach = coachProfileRepository.findByUserId(coachUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("Coach profile not found for user id: " + coachUserId));
+
+        Program program = programRepository.findById(programId)
+                .orElseThrow(() -> new ResourceNotFoundException("Program not found with id: " + programId));
+
+        if (!program.getCoach().getId().equals(coach.getId())) {
+            throw new ForbiddenException("You do not have permission to update this program");
+        }
+
+        program.setName(req.getName());
+        program.setDescription(req.getDescription());
+
+        ProgramDuration duration = resolveProgramDuration(req.getDurationValue(), req.getDurationUnit(), req.getDurationWeeks());
+        program.setDurationWeeks(duration.durationWeeks());
+        program.setDurationValue(duration.durationValue());
+        program.setDurationUnit(duration.durationUnit());
+
+        program.getDays().clear();
+
+        if (req.getDays() != null) {
+            for (CreateProgramDayRequest dayReq : req.getDays()) {
+                ProgramDay day = ProgramDay.builder()
+                        .program(program)
+                        .dayNumber(dayReq.getDayNumber())
+                        .name(dayReq.getName())
+                        .notes(dayReq.getNotes())
+                        .build();
+
+                if (dayReq.getExercises() != null) {
+                    for (CreateExerciseRequest exReq : dayReq.getExercises()) {
+                        Exercise exercise = Exercise.builder()
+                                .programDay(day)
+                                .name(exReq.getName())
+                                .setsCount(exReq.getSetsCount())
+                                .repsCount(exReq.getRepsCount())
+                                .durationSeconds(exReq.getDurationSeconds())
+                                .restSeconds(exReq.getRestSeconds())
+                                .orderIndex(exReq.getOrderIndex())
+                                .notes(exReq.getNotes())
+                                .build();
+                        day.getExercises().add(exercise);
+                    }
+                }
+
+                program.getDays().add(day);
+            }
+        }
+
+        program = programRepository.save(program);
+
+        if (req.getClientId() != null) {
+            ClientProfile clientProfile = clientProfileRepository.findById(req.getClientId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Client profile not found with id: " + req.getClientId()));
+            if (clientProfile.getCoach() == null || !clientProfile.getCoach().getId().equals(coach.getId())) {
+                throw new ForbiddenException("This client is not assigned to you");
+            }
+            clientProfile.setAssignedProgram(program);
+            clientProfileRepository.save(clientProfile);
+        }
+
         return mapToProgramResponse(program);
     }
 

@@ -1,6 +1,7 @@
 import { useAuthStore } from '@/stores/auth.store';
 import { useChatStore } from '@/stores/chat.store';
 import { useLogout } from '@/hooks/use-auth';
+import { useTheme } from 'next-themes';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -9,7 +10,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Badge } from '@/components/ui/badge';
-import { Menu, LogOut, KeyRound, MessageSquare } from 'lucide-react';
+import { Menu, LogOut, KeyRound, MessageSquare, Sun, Moon } from 'lucide-react';
 import { getInitials } from '@/lib/utils';
 import { MobileNav } from './MobileNav';
 import { Link } from 'react-router-dom';
@@ -24,6 +25,7 @@ export function Topbar({ onChangePassword }: TopbarProps) {
   const unreadCount = useChatStore((s) => s.unreadCount);
   const logout = useLogout();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { theme, setTheme } = useTheme();
 
   const chatHref = role === 'COACH' ? '/coach/chat' : role === 'CLIENT' ? '/client/chat' : '';
 
@@ -39,6 +41,16 @@ export function Topbar({ onChangePassword }: TopbarProps) {
       </Sheet>
 
       <div className="flex-1" />
+
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+      >
+        <Sun className="h-5 w-5 rotate-0 scale-100 transition-transform dark:-rotate-90 dark:scale-0" />
+        <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-transform dark:rotate-0 dark:scale-100" />
+        <span className="sr-only">Toggle theme</span>
+      </Button>
 
       {chatHref && (
         <Link to={chatHref} className="relative">
@@ -73,7 +85,7 @@ export function Topbar({ onChangePassword }: TopbarProps) {
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={logout} className="text-destructive">
             <LogOut className="mr-2 h-4 w-4" />
-            Se déconnecter
+            Se deconnecter
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

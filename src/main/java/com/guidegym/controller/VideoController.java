@@ -32,6 +32,12 @@ public class VideoController {
         return ResponseEntity.ok(ApiResponse.success("Free videos retrieved successfully", videos));
     }
 
+    @GetMapping("/coach/{coachId}")
+    public ResponseEntity<ApiResponse<List<VideoResponse>>> getVideosByCoach(@PathVariable Long coachId) {
+        List<VideoResponse> videos = videoService.getVideosByCoachProfileId(coachId);
+        return ResponseEntity.ok(ApiResponse.success("Coach videos retrieved successfully", videos));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<VideoResponse>> getVideoById(
             @AuthenticationPrincipal CustomUserDetails userDetails,

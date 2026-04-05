@@ -17,4 +17,10 @@ public class ShipmentResponse {
     private LocalDateTime shippedAt;
     private LocalDateTime deliveredAt;
     private LocalDateTime createdAt;
+
+    // Order details for admin views
+    private String customerName;
+    private String orderStatus;
+    private java.math.BigDecimal orderAmount;
+    private String shippingAddress;
 }

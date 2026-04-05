@@ -10,7 +10,7 @@ import { ErrorState } from '@/components/shared/ErrorState';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Plus, ClipboardList, Trash2, Calendar, Layers } from 'lucide-react';
+import { Plus, ClipboardList, Trash2, Calendar, Layers, Pencil } from 'lucide-react';
 import { formatDate } from '@/lib/utils';
 import { toast } from 'sonner';
 import type { ProgramResponse } from '@/types';
@@ -63,9 +63,14 @@ export function CoachProgramsPage() {
                       <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{program.description}</p>
                     )}
                   </div>
-                  <Button size="icon" variant="ghost" className="text-destructive h-8 w-8" onClick={() => setDeleteId(program.id)}>
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  <div className="flex gap-1">
+                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => navigate(`/coach/programs/${program.id}/edit`)}>
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button size="icon" variant="ghost" className="text-destructive h-8 w-8" onClick={() => setDeleteId(program.id)}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
                 <div className="flex items-center gap-4 text-sm text-muted-foreground">
                   <div className="flex items-center gap-1">

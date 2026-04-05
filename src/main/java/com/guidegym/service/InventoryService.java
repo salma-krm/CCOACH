@@ -33,13 +33,6 @@ public class InventoryService {
                 .collect(Collectors.toList());
     }
 
-    @Transactional(readOnly = true)
-    public InventoryResponse getByProductId(Long productId) {
-        Inventory inventory = inventoryRepository.findByProductId(productId)
-                .orElseThrow(() -> new ResourceNotFoundException("Inventory not found for product: " + productId));
-        return mapToResponse(inventory);
-    }
-
     @Transactional
     public InventoryResponse update(Long productId, UpdateInventoryRequest request) {
         Inventory inventory = inventoryRepository.findByProductIdForUpdate(productId)
@@ -72,10 +65,7 @@ public class InventoryService {
         return mapToResponse(inventory);
     }
 
-    /**
-     * Reserve stock with pessimistic locking to prevent overselling.
-     * Uses SELECT FOR UPDATE to lock the inventory row during the transaction.
-     */
+
     @Transactional
     public void reserveStock(Long productId, int qty, Long orderId) {
         Inventory inventory = inventoryRepository.findByProductIdForUpdate(productId)
@@ -96,16 +86,13 @@ public class InventoryService {
                 reservedBefore, inventory.getReservedQuantity());
     }
 
-    // Backward-compatible overload
+
     @Transactional
     public void reserveStock(Long productId, int qty) {
         reserveStock(productId, qty, null);
     }
 
-    /**
-     * Release reserved stock back to available pool.
-     * Used on order cancellation or reservation expiry.
-     */
+
     @Transactional
     public void releaseStock(Long productId, int qty, Long orderId, String reason) {
         Inventory inventory = inventoryRepository.findByProductIdForUpdate(productId)
@@ -127,10 +114,7 @@ public class InventoryService {
         releaseStock(productId, qty, null, "Stock released");
     }
 
-    /**
-     * Confirm stock deduction on delivery.
-     * Moves from reserved to actually consumed.
-     */
+
     @Transactional
     public void confirmStock(Long productId, int qty, Long orderId) {
         Inventory inventory = inventoryRepository.findByProductIdForUpdate(productId)
@@ -153,24 +137,6 @@ public class InventoryService {
     @Transactional
     public void confirmStock(Long productId, int qty) {
         confirmStock(productId, qty, null);
-    }
-
-    /**
-     * Restock inventory from a refund (returned goods).
-     */
-    @Transactional
-    public void restockFromRefund(Long productId, int qty, Long refundId) {
-        Inventory inventory = inventoryRepository.findByProductIdForUpdate(productId)
-                .orElseThrow(() -> new ResourceNotFoundException("Inventory not found for product: " + productId));
-
-        int qtyBefore = inventory.getQuantity();
-        inventory.setQuantity(inventory.getQuantity() + qty);
-        inventoryRepository.save(inventory);
-
-        logMovement(inventory.getProduct(), MovementType.RESTOCK_REFUND, qty,
-                refundId, "REFUND", "Restocked from refund",
-                qtyBefore, inventory.getQuantity(),
-                inventory.getReservedQuantity(), inventory.getReservedQuantity());
     }
 
     @Transactional(readOnly = true)

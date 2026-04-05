@@ -161,15 +161,6 @@ public class OrderService {
     }
 
     @Transactional
-    public OrderResponse updateStatus(Long orderId, OrderStatus targetStatus) {
-        Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new ResourceNotFoundException("Order not found: " + orderId));
-
-        order = orderStateMachine.transition(order, targetStatus, "ADMIN", null);
-        return mapToResponse(order);
-    }
-
-    @Transactional
     public OrderResponse cancelOrder(Long orderId) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found: " + orderId));
@@ -212,7 +203,7 @@ public class OrderService {
         long pendingOrders = orderRepository.countByStatus(OrderStatus.PENDING);
 
         BigDecimal totalRevenue = orderRepository.findAll().stream()
-                .filter(o -> o.getStatus() == OrderStatus.DELIVERED || o.getStatus() == OrderStatus.PAID)
+                .filter(o -> o.getStatus() == OrderStatus.DELIVERED || o.getStatus() == OrderStatus.CONFIRMED || o.getStatus() == OrderStatus.SHIPPED)
                 .map(Order::getTotalAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 

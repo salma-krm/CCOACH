@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Send } from 'lucide-react';
 import { cn, formatDateTime } from '@/lib/utils';
@@ -13,11 +12,13 @@ interface ChatWindowProps {
   onSend: (content: string) => void;
   isSending: boolean;
   currentUserId: number | null;
+  disabled?: boolean;
 }
 
-export function ChatWindow({ messages, isLoading, onSend, isSending, currentUserId }: ChatWindowProps) {
+export function ChatWindow({ messages, isLoading, onSend, isSending, currentUserId, disabled = false }: ChatWindowProps) {
   const [input, setInput] = useState('');
   const bottomRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -49,8 +50,8 @@ export function ChatWindow({ messages, isLoading, onSend, isSending, currentUser
   }
 
   return (
-    <div className="flex-1 flex flex-col">
-      <ScrollArea className="flex-1 p-4">
+    <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+      <div className="flex-1 overflow-y-auto p-4" ref={scrollContainerRef}>
         <div className="space-y-3">
           {messages.map((msg) => {
             const isMine = msg.senderId === currentUserId;
@@ -74,20 +75,26 @@ export function ChatWindow({ messages, isLoading, onSend, isSending, currentUser
           })}
           <div ref={bottomRef} />
         </div>
-      </ScrollArea>
+      </div>
       <div className="p-3 border-t border-border">
-        <div className="flex gap-2">
-          <Input
-            placeholder="Écrire un message..."
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            className="flex-1"
-          />
-          <Button onClick={handleSend} disabled={!input.trim() || isSending} size="icon">
-            <Send className="h-4 w-4" />
-          </Button>
-        </div>
+        {disabled ? (
+          <p className="text-sm text-muted-foreground text-center py-1">
+            Abonnez-vous à un coach pour envoyer des messages
+          </p>
+        ) : (
+          <div className="flex gap-2">
+            <Input
+              placeholder="Écrire un message..."
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              className="flex-1"
+            />
+            <Button onClick={handleSend} disabled={!input.trim() || isSending} size="icon">
+              <Send className="h-4 w-4" />
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

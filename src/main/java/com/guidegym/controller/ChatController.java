@@ -63,6 +63,13 @@ public class ChatController {
         return ResponseEntity.ok(ApiResponse.success(count));
     }
 
+    @GetMapping("/contacts")
+    public ResponseEntity<ApiResponse<List<java.util.Map<String, Object>>>> getChatContacts(
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        var contacts = chatService.getChatContacts(userDetails.getUserId());
+        return ResponseEntity.ok(ApiResponse.success(contacts));
+    }
+
     @MessageMapping("/chat.send")
     public void handleWebSocketMessage(@Payload SendMessageRequest request, Principal principal) {
         if (principal instanceof org.springframework.security.authentication.UsernamePasswordAuthenticationToken auth

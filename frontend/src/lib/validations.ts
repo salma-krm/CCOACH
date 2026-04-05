@@ -108,6 +108,7 @@ export const createProgramSchema = z.object({
       notes: z.string().optional(),
     })),
   })),
+  clientId: z.coerce.number().int().positive().optional(),
 });
 
 export const sendMessageSchema = z.object({

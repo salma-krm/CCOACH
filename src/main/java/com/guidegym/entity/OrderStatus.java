@@ -6,7 +6,6 @@ import java.util.Set;
 public enum OrderStatus {
     PENDING,
     CONFIRMED,
-    PAID,
     PROCESSING,
     SHIPPED,
     DELIVERED,
@@ -18,9 +17,8 @@ public enum OrderStatus {
 
     public Set<OrderStatus> allowedTransitions() {
         return switch (this) {
-            case PENDING -> EnumSet.of(CONFIRMED, PAID, CANCELLED);
-            case CONFIRMED -> EnumSet.of(PAID, PROCESSING, CANCELLED);
-            case PAID -> EnumSet.of(PROCESSING, CANCELLED, REFUNDED);
+            case PENDING -> EnumSet.of(CONFIRMED, CANCELLED);
+            case CONFIRMED -> EnumSet.of(PROCESSING, SHIPPED, CANCELLED);
             case PROCESSING -> EnumSet.of(SHIPPED, CANCELLED);
             case SHIPPED -> EnumSet.of(DELIVERED);
             case DELIVERED -> EnumSet.of(REFUNDED, PARTIALLY_REFUNDED);
@@ -38,6 +36,6 @@ public enum OrderStatus {
     }
 
     public boolean isCancellable() {
-        return this == PENDING || this == CONFIRMED || this == PAID || this == PROCESSING;
+        return this == PENDING || this == CONFIRMED || this == PROCESSING;
     }
 }

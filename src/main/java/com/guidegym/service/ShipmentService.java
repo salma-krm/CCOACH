@@ -13,7 +13,6 @@ import com.guidegym.repository.OrderRepository;
 import com.guidegym.repository.ShipmentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,8 +34,9 @@ public class ShipmentService {
         Order order = orderRepository.findById(request.getOrderId())
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found: " + request.getOrderId()));
 
-        if (order.getStatus() != OrderStatus.PAID && order.getStatus() != OrderStatus.PROCESSING) {
-            throw new BadRequestException("Order must be paid before creating shipment. Current status: " + order.getStatus());
+        if (order.getStatus() != OrderStatus.PENDING && order.getStatus() != OrderStatus.CONFIRMED
+                && order.getStatus() != OrderStatus.PROCESSING) {
+            throw new BadRequestException("Cannot create shipment for order with status: " + order.getStatus());
         }
 
         if (shipmentRepository.findByOrderId(order.getId()).isPresent()) {
@@ -62,7 +62,7 @@ public class ShipmentService {
 
     @Transactional
     public ShipmentResponse updateShipment(Long shipmentId, UpdateShipmentRequest request) {
-        Shipment shipment = shipmentRepository.findById(shipmentId)
+        Shipment shipment = shipmentRepository.findByIdWithOrderAndUser(shipmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Shipment not found: " + shipmentId));
 
         ShipmentStatus currentStatus = shipment.getStatus();
@@ -102,29 +102,29 @@ public class ShipmentService {
     }
 
     @Transactional(readOnly = true)
-    public ShipmentResponse getShipmentByOrderId(Long orderId) {
-        Shipment shipment = shipmentRepository.findByOrderId(orderId)
-                .orElseThrow(() -> new ResourceNotFoundException("Shipment not found for order: " + orderId));
-        return mapToResponse(shipment);
-    }
-
-    @Transactional(readOnly = true)
     public List<ShipmentResponse> getAllShipments() {
-        return shipmentRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt")).stream()
+        return shipmentRepository.findAllWithOrderAndUser().stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
 
     private ShipmentResponse mapToResponse(Shipment shipment) {
+        Order order = shipment.getOrder();
+        String customerName = order.getUser().getFirstName() + " " + order.getUser().getLastName();
+
         return ShipmentResponse.builder()
                 .id(shipment.getId())
-                .orderId(shipment.getOrder().getId())
+                .orderId(order.getId())
                 .trackingNumber(shipment.getTrackingNumber())
                 .carrier(shipment.getCarrier())
                 .status(shipment.getStatus().name())
                 .shippedAt(shipment.getShippedAt())
                 .deliveredAt(shipment.getDeliveredAt())
                 .createdAt(shipment.getCreatedAt())
+                .customerName(customerName)
+                .orderStatus(order.getStatus().name())
+                .orderAmount(order.getTotalAmount())
+                .shippingAddress(order.getShippingAddress())
                 .build();
     }
 }

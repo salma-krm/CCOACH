@@ -20,10 +20,8 @@ import java.util.List;
 public class AdminMarketplaceController {
 
     private final OrderService orderService;
-    private final PaymentService paymentService;
     private final ShipmentService shipmentService;
     private final InventoryService inventoryService;
-    private final RefundService refundService;
 
     // ==================== Orders ====================
 
@@ -40,70 +38,10 @@ public class AdminMarketplaceController {
         return ResponseEntity.ok(ApiResponse.success("Order retrieved successfully", order));
     }
 
-    @PutMapping("/orders/{id}/status")
-    public ResponseEntity<ApiResponse<OrderResponse>> updateOrderStatus(
-            @PathVariable Long id,
-            @Valid @RequestBody UpdateOrderStatusRequest request) {
-        OrderResponse order = orderService.updateStatus(id, request.getStatus());
-        return ResponseEntity.ok(ApiResponse.success("Order status updated successfully", order));
-    }
-
     @GetMapping("/orders/{id}/history")
     public ResponseEntity<ApiResponse<List<OrderStatusHistoryResponse>>> getOrderHistory(@PathVariable Long id) {
         List<OrderStatusHistoryResponse> history = orderService.getOrderHistory(id);
         return ResponseEntity.ok(ApiResponse.success("Order history retrieved successfully", history));
-    }
-
-    // ==================== Payments ====================
-
-    @PostMapping("/payments/process")
-    public ResponseEntity<ApiResponse<PaymentResponse>> processPayment(
-            @Valid @RequestBody ProcessPaymentRequest request) {
-        PaymentResponse payment = paymentService.processPayment(request);
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success("Payment processed successfully", payment));
-    }
-
-    @PostMapping("/payments/{orderId}/fail")
-    public ResponseEntity<ApiResponse<PaymentResponse>> failPayment(
-            @PathVariable Long orderId,
-            @RequestParam(required = false) String reason) {
-        PaymentResponse payment = paymentService.failPayment(orderId, reason);
-        return ResponseEntity.ok(ApiResponse.success("Payment failure recorded", payment));
-    }
-
-    @GetMapping("/payments")
-    public ResponseEntity<ApiResponse<List<PaymentResponse>>> getAllPayments() {
-        List<PaymentResponse> payments = paymentService.getAllPayments();
-        return ResponseEntity.ok(ApiResponse.success("Payments retrieved successfully", payments));
-    }
-
-    // ==================== Refunds ====================
-
-    @PostMapping("/refunds")
-    public ResponseEntity<ApiResponse<RefundResponse>> processRefund(
-            @Valid @RequestBody RefundRequest request) {
-        RefundResponse refund = refundService.processRefund(request);
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success("Refund processed successfully", refund));
-    }
-
-    @GetMapping("/refunds")
-    public ResponseEntity<ApiResponse<List<RefundResponse>>> getAllRefunds() {
-        List<RefundResponse> refunds = refundService.getAllRefunds();
-        return ResponseEntity.ok(ApiResponse.success("Refunds retrieved successfully", refunds));
-    }
-
-    @GetMapping("/refunds/order/{orderId}")
-    public ResponseEntity<ApiResponse<List<RefundResponse>>> getRefundsByOrderId(@PathVariable Long orderId) {
-        List<RefundResponse> refunds = refundService.getRefundsByOrderId(orderId);
-        return ResponseEntity.ok(ApiResponse.success("Refunds retrieved successfully", refunds));
-    }
-
-    @GetMapping("/refunds/{id}")
-    public ResponseEntity<ApiResponse<RefundResponse>> getRefundById(@PathVariable Long id) {
-        RefundResponse refund = refundService.getRefundById(id);
-        return ResponseEntity.ok(ApiResponse.success("Refund retrieved successfully", refund));
     }
 
     // ==================== Shipments ====================

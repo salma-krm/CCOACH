@@ -20,35 +20,34 @@ public class OrderLifecycleService {
     private final OrderStateMachine orderStateMachine;
 
     @Transactional
-    public void onPaymentCompleted(Long orderId) {
-        Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new ResourceNotFoundException("Order not found: " + orderId));
-        orderStateMachine.transition(order, OrderStatus.PAID, "SYSTEM", "Payment completed");
-    }
-
-    @Transactional
-    public void onPaymentFailed(Long orderId) {
-        Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new ResourceNotFoundException("Order not found: " + orderId));
-        orderStateMachine.transition(order, OrderStatus.CANCELLED, "SYSTEM", "Payment failed");
-    }
-
-    @Transactional
     public void onShipmentCreated(Long orderId) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found: " + orderId));
 
-        // Transition to PROCESSING first if PAID, then can go to SHIPPED when actually shipped
-        if (order.getStatus() == OrderStatus.PAID) {
-            orderStateMachine.transition(order, OrderStatus.PROCESSING, "SYSTEM", "Shipment created, preparing");
+        // Transition to CONFIRMED when shipment is created
+        OrderStatus current = order.getStatus();
+        if (current == OrderStatus.PENDING) {
+            orderStateMachine.transition(order, OrderStatus.CONFIRMED, "SYSTEM", "Shipment created, order confirmed");
         }
+        // If CONFIRMED or PROCESSING, no additional transition needed
+        log.info("Shipment created for order {} (status: {})", orderId, current);
     }
 
     @Transactional
     public void onShipmentShipped(Long orderId) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found: " + orderId));
-        orderStateMachine.transition(order, OrderStatus.SHIPPED, "SYSTEM", "Shipment shipped");
+
+        OrderStatus current = order.getStatus();
+        // Handle transition to SHIPPED from any valid state
+        if (current == OrderStatus.CONFIRMED || current == OrderStatus.PROCESSING) {
+            orderStateMachine.transition(order, OrderStatus.SHIPPED, "SYSTEM", "Shipment shipped");
+        } else if (current == OrderStatus.PENDING) {
+            // Edge case: shipment shipped before order was confirmed
+            order = orderStateMachine.transition(order, OrderStatus.CONFIRMED, "SYSTEM", "Auto-confirmed on shipping");
+            orderStateMachine.transition(order, OrderStatus.SHIPPED, "SYSTEM", "Shipment shipped");
+        }
+        log.info("Shipment shipped for order {} (was: {})", orderId, current);
     }
 
     @Transactional
@@ -71,7 +70,7 @@ public class OrderLifecycleService {
 
         log.warn("Shipment lost for order {}. Releasing reserved stock.", orderId);
 
-        // Release reserved stock since shipment is lost
+
         for (OrderItem item : order.getItems()) {
             inventoryService.releaseStock(item.getProduct().getId(), item.getQuantity(),
                     order.getId(), "Shipment lost");

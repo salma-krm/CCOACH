@@ -20,7 +20,6 @@ import { StatisticsPage } from '@/pages/admin/StatisticsPage';
 import { AdminMarketplaceDashboard } from '@/pages/admin/AdminMarketplaceDashboard';
 import { AdminOrdersPage } from '@/pages/admin/AdminOrdersPage';
 import { AdminOrderDetailPage } from '@/pages/admin/AdminOrderDetailPage';
-import { AdminPaymentsPage } from '@/pages/admin/AdminPaymentsPage';
 import { AdminShipmentsPage } from '@/pages/admin/AdminShipmentsPage';
 
 // Coach pages
@@ -104,10 +103,6 @@ export const router = createBrowserRouter([
         element: <RoleGuard allowedRoles={['ADMIN']}><AdminOrderDetailPage /></RoleGuard>,
       },
       {
-        path: '/admin/marketplace/payments',
-        element: <RoleGuard allowedRoles={['ADMIN']}><AdminPaymentsPage /></RoleGuard>,
-      },
-      {
         path: '/admin/marketplace/shipments',
         element: <RoleGuard allowedRoles={['ADMIN']}><AdminShipmentsPage /></RoleGuard>,
       },
@@ -131,6 +126,10 @@ export const router = createBrowserRouter([
       },
       {
         path: '/coach/programs/new',
+        element: <RoleGuard allowedRoles={['COACH']}><CreateProgramPage /></RoleGuard>,
+      },
+      {
+        path: '/coach/programs/:id/edit',
         element: <RoleGuard allowedRoles={['COACH']}><CreateProgramPage /></RoleGuard>,
       },
       {

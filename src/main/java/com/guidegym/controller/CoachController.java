@@ -3,6 +3,7 @@ package com.guidegym.controller;
 import com.guidegym.dto.request.CreateProgramRequest;
 import com.guidegym.dto.request.CreateVideoRequest;
 import com.guidegym.dto.request.UpdateCoachProfileRequest;
+import com.guidegym.dto.request.UpdateVideoRequest;
 import com.guidegym.dto.response.*;
 import com.guidegym.security.CustomUserDetails;
 import com.guidegym.service.CoachService;
@@ -80,6 +81,15 @@ public class CoachController {
         return ResponseEntity.ok(ApiResponse.success("Program retrieved successfully", program));
     }
 
+    @PutMapping("/programs/{id}")
+    public ResponseEntity<ApiResponse<ProgramResponse>> updateProgram(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long id,
+            @Valid @RequestBody CreateProgramRequest request) {
+        ProgramResponse program = programService.updateProgram(userDetails.getUserId(), id, request);
+        return ResponseEntity.ok(ApiResponse.success("Program updated successfully", program));
+    }
+
     @DeleteMapping("/programs/{id}")
     public ResponseEntity<Void> deleteProgram(
             @AuthenticationPrincipal CustomUserDetails userDetails,
@@ -113,6 +123,15 @@ public class CoachController {
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         List<VideoResponse> videos = videoService.getCoachVideos(userDetails.getUserId());
         return ResponseEntity.ok(ApiResponse.success("Videos retrieved successfully", videos));
+    }
+
+    @PutMapping("/videos/{id}")
+    public ResponseEntity<ApiResponse<VideoResponse>> updateVideo(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long id,
+            @RequestBody UpdateVideoRequest request) {
+        VideoResponse video = videoService.updateVideo(userDetails.getUserId(), id, request);
+        return ResponseEntity.ok(ApiResponse.success("Video updated successfully", video));
     }
 
     @DeleteMapping("/videos/{id}")

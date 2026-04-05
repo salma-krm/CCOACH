@@ -34,7 +34,7 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
                     UserDetails userDetails = userDetailsService.loadUserByUsername(username);
                     if (jwtService.isTokenValid(token, userDetails)) {
                         CustomUserDetails customUser = (CustomUserDetails) userDetails;
-                        // getName() must return the userId so convertAndSendToUser routes correctly
+
                         UsernamePasswordAuthenticationToken auth =
                                 new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities()) {
                                     @Override
@@ -45,7 +45,6 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
                         accessor.setUser(auth);
                     }
                 } catch (Exception ignored) {
-                    // Invalid token
                 }
             }
         }

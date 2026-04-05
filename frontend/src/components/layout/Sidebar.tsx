@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Users, Package, FolderTree, BarChart3,
   User, UserCheck, ClipboardList, Video, MessageSquare, Dumbbell,
   Search, Crown, ShoppingBag, ShoppingCart, Store,
-  CreditCard, Truck
+  Truck
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -24,7 +24,6 @@ const adminNav = [
 const adminMarketplaceNav = [
   { label: 'Aperçu', href: '/admin/marketplace', icon: Store },
   { label: 'Commandes', href: '/admin/marketplace/orders', icon: ShoppingBag },
-  { label: 'Paiements', href: '/admin/marketplace/payments', icon: CreditCard },
   { label: 'Livraisons', href: '/admin/marketplace/shipments', icon: Truck },
 ];
 

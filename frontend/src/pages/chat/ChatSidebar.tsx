@@ -10,6 +10,8 @@ interface Contact {
   name: string;
   firstName: string;
   lastName: string;
+  lastMessage?: string;
+  lastMessageAt?: string;
 }
 
 interface ChatSidebarProps {
@@ -25,7 +27,7 @@ export function ChatSidebar({ contacts, selectedId, onSelect }: ChatSidebarProps
   );
 
   return (
-    <div className="w-64 border-r border-border flex flex-col shrink-0">
+    <div className="w-64 border-r border-border flex flex-col shrink-0 min-h-0 overflow-hidden">
       <div className="p-3 border-b border-border">
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -47,14 +49,19 @@ export function ChatSidebar({ contacts, selectedId, onSelect }: ChatSidebarProps
               selectedId === contact.id && 'bg-primary/10'
             )}
           >
-            <Avatar className="h-9 w-9">
+            <Avatar className="h-9 w-9 shrink-0">
               <AvatarFallback className="bg-primary/20 text-primary text-xs">
                 {getInitials(contact.firstName, contact.lastName)}
               </AvatarFallback>
             </Avatar>
-            <span className={cn('text-sm font-medium truncate', selectedId === contact.id && 'text-primary')}>
-              {contact.name}
-            </span>
+            <div className="flex-1 min-w-0">
+              <span className={cn('text-sm font-medium truncate block', selectedId === contact.id && 'text-primary')}>
+                {contact.name}
+              </span>
+              {contact.lastMessage && (
+                <p className="text-xs text-muted-foreground truncate">{contact.lastMessage}</p>
+              )}
+            </div>
           </button>
         ))}
       </ScrollArea>

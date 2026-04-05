@@ -57,6 +57,13 @@ public class ClientController {
         return ResponseEntity.ok(ApiResponse.success("Coach assigned successfully", profile));
     }
 
+    @DeleteMapping("/coaches/unassign")
+    public ResponseEntity<ApiResponse<ClientProfileResponse>> unassignCoach(
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        ClientProfileResponse profile = clientService.unassignCoach(userDetails.getUserId());
+        return ResponseEntity.ok(ApiResponse.success("Coach unassigned successfully", profile));
+    }
+
     // ──────────────── Program ────────────────
 
     @GetMapping("/program")
